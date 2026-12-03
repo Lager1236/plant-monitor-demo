@@ -1,0 +1,216 @@
+<!DOCTYPE html><html lang='ru'><head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1'>
+<meta name='color-scheme' content='dark'>
+<link rel='preconnect' href='https://fonts.googleapis.com'>
+<link rel='preconnect' href='https://fonts.gstatic.com' crossorigin>
+<link href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap' rel='stylesheet'>
+<title>Демо: мониторинг растений</title><style>
+:root{
+  --color-soft-indigo:#6798ff;
+  --color-carbon:#0a0a0a;
+  --color-graphite:#141414;
+  --color-iron:#1e1e1e;
+  --color-slate-edge:#313131;
+  --color-smoke:#454545;
+  --color-ash:#a7a7a7;
+  --color-bone:#ffffff;
+  --font-inter:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{
+  font:400 16px/1.5 var(--font-inter);
+  letter-spacing:-0.25px;
+  background:var(--color-carbon); color:var(--color-bone);
+  max-width:48rem; margin:0 auto; padding:2rem 1rem 4rem;
+}
+body::before{
+  content:''; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background-image:
+    linear-gradient(to right, rgba(30,30,30,.5) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30,30,30,.5) 1px, transparent 1px);
+  background-size:48px 48px;
+  -webkit-mask-image:radial-gradient(ellipse at 50% 0%, #000 0%, transparent 75%);
+  mask-image:radial-gradient(ellipse at 50% 0%, #000 0%, transparent 75%);
+}
+.eyebrow{
+  font:400 12px/1 var(--font-mono); text-transform:uppercase;
+  letter-spacing:0.85px; color:var(--color-ash); margin:0 0 8px;
+}
+h2{font-size:24px;font-weight:500;letter-spacing:-0.6px;line-height:1.29;margin:0 0 24px}
+h3{
+  font:400 12px/1.4 var(--font-mono); text-transform:uppercase;
+  letter-spacing:1.16px; color:var(--color-ash); margin:40px 0 16px;
+}
+.card{
+  background:var(--color-graphite); border:1px solid var(--color-iron);
+  border-radius:8px; padding:16px 24px; margin:8px 0;
+}
+.card:hover{border-color:var(--color-slate-edge)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+.label{font-size:16px}
+.value{
+  font-size:24px;font-weight:500;letter-spacing:-0.6px;
+  color:var(--color-bone);white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+.value .unit{font-size:16px;color:var(--color-ash);font-weight:400}
+.value.warn{color:var(--color-soft-indigo)}
+.sub{font-size:14px;letter-spacing:-0.25px;color:var(--color-ash);margin-top:4px;line-height:1.57}
+.alert{
+  background:var(--color-graphite);border:1px solid var(--color-soft-indigo);
+  border-radius:8px;padding:16px 24px;margin:0 0 24px;font-weight:500;
+  font-size:14px;letter-spacing:-0.25px;display:none;
+}
+.alert.show{display:block}
+small{
+  font-size:14px;letter-spacing:-0.25px;color:var(--color-ash);
+  line-height:1.57;display:block;font-variant-numeric:tabular-nums;
+}
+.field{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:8px 0}
+label{font-size:14px;letter-spacing:-0.25px;color:var(--color-ash)}
+input{
+  width:6rem;padding:8px;font:400 14px/1.57 var(--font-inter);
+  background:var(--color-carbon);color:var(--color-bone);
+  border:1px solid var(--color-smoke);border-radius:8px;
+}
+input:focus{outline:none;border-color:var(--color-soft-indigo)}
+button{
+  font:500 14px/1 var(--font-inter);letter-spacing:-0.25px;
+  padding:8px 16px;margin-top:16px;
+  background:var(--color-bone);color:var(--color-carbon);
+  border:1px solid var(--color-bone);border-radius:8px;
+  cursor:pointer;touch-action:manipulation;
+  transition:background 120ms ease,border-color 120ms ease;
+}
+button:hover{background:#e6e6e6;border-color:#e6e6e6}
+button:active{transform:scale(0.98)}
+button.secondary{background:transparent;color:var(--color-bone);border:1px solid var(--color-smoke)}
+button.secondary:hover{background:transparent;border-color:var(--color-ash)}
+.demo-note{
+  font:400 12px/1.6 var(--font-mono);color:var(--color-mist);
+  margin-top:32px;border-top:1px solid var(--color-iron);padding-top:16px;
+}
+@media (prefers-contrast: more){
+  .card{border-color:var(--color-smoke)}
+  label,.sub{color:#d5d5d5}
+}
+@media (prefers-reduced-motion: reduce){
+  button{transition:none}
+  button:active{transform:none}
+}
+</style></head><body>
+<div class='eyebrow'>Демо · система полива · телеметрия (симуляция)</div>
+<h2>Уход за растениями</h2>
+<div class='alert' id='alert' role='alert'><strong>Предупреждение:</strong> <span id='alert-text'></span></div>
+<section aria-label='Датчики'>
+<div class='card'><div class='row'><span class='label'>Влажность почвы</span>
+<span class='value' id='soil'>45<span class='unit'> %</span></span></div>
+<div class='sub'>порог включения полива — <span id='th-note'>30</span> %</div></div>
+<div class='card'><div class='row'><span class='label'>Температура</span><span class='value' id='temp'>23.5<span class='unit'> °C</span></span></div></div>
+<div class='card'><div class='row'><span class='label'>Влажность воздуха</span><span class='value' id='air'>40<span class='unit'> %</span></span></div></div>
+<div class='card'><div class='row'><span class='label'>Освещённость</span><span class='value' id='light'>светло</span></div></div>
+<div class='card'><div class='row'><span class='label'>Вода в резервуаре</span><span class='value' id='water'>80<span class='unit'> %</span></span></div></div>
+<div class='card'><div class='row'><span class='label'>Помпа</span>
+<span class='value' id='pump'>выкл</span></div></div>
+</section>
+<h3 id='settings-h'>Настройки</h3>
+<form onsubmit='return applySettings(event)' aria-labelledby='settings-h'>
+<div class='card'>
+<div class='field'><label for='th'>Порог влажности, %</label><input id='th' value='30'></div>
+<div class='field'><label for='dur'>Длительность полива, с</label><input id='dur' value='5'></div>
+<button type='submit'>Сохранить</button>
+</div></form>
+<div class='card'><form onsubmit='return manualPump(event)'><button type='submit' class='secondary'>Включить помпу вручную</button></form></div>
+<h3 id='log-h'>Журнал</h3>
+<div class='card'><small id='log'></small></div>
+<div class='demo-note'>Демонстрация веб-интерфейса курсового проекта. Датчики симулируются в браузере: грунт подсыхает, полив повышает влажность и расходует воду, при уровне ниже 10 % полив блокируется. Код прошивки ESP32-C3 — в основном репозитории.</div>
+<script>
+// симуляция устройства
+const state = {
+  soil: 45, temp: 23.5, air: 40, water: 80,
+  pump: false, blocked: false,
+  threshold: 30, duration: 5,
+  pumpStarted: 0, lastPumpEnd: 0, alert: '',
+  light: 'светло', log: []
+};
+const $ = id => document.getElementById(id);
+const LIGHTS = ['темно','пасмурно','светло','солнце'];
+
+function addLog(msg){
+  const ts = new Date().toLocaleTimeString('ru-RU');
+  state.log.unshift(`[${ts}] ${msg}`);
+  if (state.log.length > 10) state.log.pop();
+  $('log').innerHTML = state.log.map(l => l.replace(/</g,'&lt;')).join('<br>');
+}
+
+function render(){
+  $('soil').firstChild.textContent = state.soil.toFixed(0);
+  $('temp').firstChild.textContent = state.temp.toFixed(1);
+  $('air').firstChild.textContent = state.air.toFixed(0);
+  $('water').firstChild.textContent = state.water.toFixed(0);
+  $('light').textContent = state.light;
+  $('th-note').textContent = state.threshold;
+  const p = $('pump');
+  p.textContent = (state.pump ? 'вкл' : 'выкл') + (state.blocked ? ' — заблокирована' : '');
+  p.classList.toggle('warn', state.pump || state.blocked);
+  const a = $('alert');
+  if (state.alert){ a.classList.add('show'); $('alert-text').textContent = state.alert; }
+  else a.classList.remove('show');
+}
+
+function tick(){
+  const dt = 1; // 1 условная секунда в тик
+  if (state.pump){
+    state.soil = Math.min(100, state.soil + 4 * dt);
+    state.water = Math.max(0, state.water - 1.2 * dt);
+    if ((Date.now() - state.pumpStarted) / 1000 >= state.duration){
+      state.pump = false; state.lastPumpEnd = Date.now();
+      addLog('Полив завершён');
+    }
+  } else {
+    state.soil = Math.max(0, state.soil - 0.35 * dt);
+    state.temp += (Math.random() - .5) * 0.1;
+    state.air = Math.min(90, Math.max(15, state.air + (Math.random() - .5) * 0.4));
+    state.light = LIGHTS[Math.floor(Math.random() * 4)];
+  }
+  if (state.water < 10){
+    if (!state.blocked){
+      state.blocked = true;
+      state.alert = 'НИЗКИЙ УРОВЕНЬ ВОДЫ! Полив заблокирован';
+      addLog('ТРЕВОГА: низкий уровень воды, полив заблокирован');
+    }
+  } else if (state.blocked){
+    state.blocked = false; state.alert = '';
+    addLog('Резервуар долит — блокировка снята');
+  }
+  if (!state.pump && !state.blocked
+      && Date.now() - state.lastPumpEnd >= 10000
+      && state.soil < state.threshold){
+    state.pump = true; state.pumpStarted = Date.now();
+    addLog(`Полив включён (влажность ${state.soil.toFixed(0)}% < порога ${state.threshold}%)`);
+  }
+  render();
+}
+
+function applySettings(e){
+  e.preventDefault();
+  state.threshold = Math.min(99, Math.max(1, parseInt($('th').value) || 30));
+  state.duration = Math.min(120, Math.max(1, parseInt($('dur').value) || 5));
+  addLog(`Настройки обновлены: порог ${state.threshold}%, ${state.duration} c`);
+  render();
+  return false;
+}
+function manualPump(e){
+  e.preventDefault();
+  if (!state.blocked && !state.pump){
+    state.pump = true; state.pumpStarted = Date.now();
+    addLog('Ручное включение помпы (веб)');
+    render();
+  }
+  return false;
+}
+// запуск: каждый тик = 1 с симуляции, обновление раз в 500 мс реального времени
+addLog('Симуляция запущена');
+setInterval(tick, 500);
+render();
+</script></body></html>
